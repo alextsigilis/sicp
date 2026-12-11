@@ -2,32 +2,103 @@
 
 * Expression
 
-Some mathematical expressions: 
+** Exercise 1.1
 
 #+begin_src scheme :session
-  (+ 1 1)
+  10
 #+end_src
 
 #+RESULTS:
-: 2
+: 10
 
 #+begin_src scheme :session
-  (- 1000 334)
+  (+ 5 3 4)
 #+end_src
 
 #+RESULTS:
-: 666
+: 12
 
 #+begin_src scheme :session
-  (/ 10 5)
+  (define a 3)
 #+end_src
 
 #+RESULTS:
-: 2
+: a
 
 #+begin_src scheme :session
-  (+ 2.7 10)
+  (define b (+ a 1))
 #+end_src
 
 #+RESULTS:
-: 12.7
+: b
+
+#+begin_src scheme :session
+  (= a b)
+#+end_src
+
+#+RESULTS:
+: #f
+
+#+begin_src scheme :session
+  (if (and (> b a) (< b (* a b)))
+      b
+      a)
+#+end_src
+
+#+RESULTS:
+: 4
+
+#+begin_src scheme :session
+  (+ 5 3 4)
+#+end_src
+
+** Exercise 1.2
+
+#+begin_src scheme :session
+  (/
+   (+ 5 4 (- 2 (- 3 (+ 6 (/ 4 5)))))
+   (* 3 (- 6 2) (- 2 7)))
+#+end_src
+
+#+RESULTS:
+: -37/150
+
+** Exercise 1.3
+
+#+begin_src scheme :session
+  (define (solution-1-3 a b c)
+    (cond ((and (> a b) (> b c)) (+ (* a a) (* b b)))
+  	((and (> a c) (> c b)) (+ (* a a) (* c c)))
+  	((and (> b a) (> a c)) (+ (* b b) (* a a)))
+  	((and (> b c) (> c a)) (+ (* b b) (* c c)))
+  	((and (> c a) (> a b)) (+ (* c c) (* a a)))
+  	((and (> c b) (> b a)) (+ (* c c) (* b b)))))
+#+end_src
+
+#+RESULTS:
+: solution-1-3
+
+#+begin_src scheme :session
+  (solution-1-3
+   2 3 1)
+#+end_src
+
+#+RESULTS:
+: 13
+
+** Exercise 1.4
+
+We have the following procedure:
+#+begin_src scheme :session
+  (define (a-plus-abs-b a b)
+    ((if (> b 0) + -) a b))
+
+  (a-plus-abs-b 10 -1)
+#+end_src
+
+#+RESULTS:
+: 11
+
+The procedure works because the operator used on the operants =a= and =b= depends on the sign of the value of =b=.
+- If =b= is *negative*, then the result is =(- a b)=.
+- If =b= is *positive*, then the result is =(+ a b)=.
