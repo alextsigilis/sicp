@@ -1,1 +1,9 @@
 #+title: Structure and Interpretation of Computer Programs
+
+* Buidling Abstractions with procedures
+
+#+begin_src scheme :session
+  (define x 1)
+#+end_src
+
+#+RESULTS:

@@ -1,0 +1,33 @@
+#+title: The Elements of Programming
+
+* Expression
+
+Some mathematical expressions: 
+
+#+begin_src scheme :session
+  (+ 1 1)
+#+end_src
+
+#+RESULTS:
+: 2
+
+#+begin_src scheme :session
+  (- 1000 334)
+#+end_src
+
+#+RESULTS:
+: 666
+
+#+begin_src scheme :session
+  (/ 10 5)
+#+end_src
+
+#+RESULTS:
+: 2
+
+#+begin_src scheme :session
+  (+ 2.7 10)
+#+end_src
+
+#+RESULTS:
+: 12.7
