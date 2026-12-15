@@ -1,8 +1,10 @@
 #+title: The Elements of Programming
 
-* Expression
+* 1.1: The Elements of Programming
 
-** Exercise 1.1
+** 1.1.6: Conditional Expressions and Predicates
+
+*** DONE Exercise 1.1
 
 #+begin_src scheme :session
   10
@@ -52,7 +54,10 @@
   (+ 5 3 4)
 #+end_src
 
-** Exercise 1.2
+#+RESULTS:
+: 12
+
+*** DONE Exercise 1.2
 
 #+begin_src scheme :session
   (/
@@ -63,7 +68,7 @@
 #+RESULTS:
 : -37/150
 
-** Exercise 1.3
+*** DONE Exercise 1.3
 
 #+begin_src scheme :session
   (define (solution-1-3 a b c)
@@ -86,19 +91,266 @@
 #+RESULTS:
 : 13
 
-** Exercise 1.4
+*** DONE Exercise 1.4
 
 We have the following procedure:
 #+begin_src scheme :session
   (define (a-plus-abs-b a b)
     ((if (> b 0) + -) a b))
+#+end_src
 
+#+RESULTS:
+: a-plus-abs-b
+
+The procedure works because the operator used on the operants =a= and =b= depends on the sign of the value of =b=.
+- If =b= is *negative*, then the result is =(- a b)=.
+- Otherwise, if =b= is *positive*, then the result is =(+ a b)=.
+
+For example:
+#+begin_src scheme :session
+  (a-plus-abs-b 10 1)
+#+end_src
+
+#+RESULTS:
+: 11
+
+#+begin_src scheme :session
   (a-plus-abs-b 10 -1)
 #+end_src
 
 #+RESULTS:
 : 11
 
-The procedure works because the operator used on the operants =a= and =b= depends on the sign of the value of =b=.
-- If =b= is *negative*, then the result is =(- a b)=.
-- If =b= is *positive*, then the result is =(+ a b)=.
+*** DONE Exercise 1.5
+
+#+begin_src scheme :session
+  (define (p) (p))
+  (define (test x y)
+    (if (= x 0) 0 y))
+  
+  (test 0 (p))
+#+end_src
+
+In *normal order evaluation*, the prediate =(= x 0)= will evaluate before =(p)=, therefore it will return just =0=.
+
+#+RESULTS:
+: test
+
+** 1.1.7: Example: Square Roots by Newton’s Method
+
+The implementation of Newton's method for the =sqrt= function is done by the following procedures:
+#+begin_src scheme :session
+  (define (sqrt-iter guess x)
+    (if (good-enough? guess x)
+        guess
+        (sqrt-iter (improve guess x) x)))
+#+end_src
+
+#+RESULTS:
+: sqrt-iter
+
+A guess is improved by averaging it with the quotient of the radicand
+and the old guess:
+#+begin_src scheme :session
+  (define (improve guess x)
+    (average guess (/ x guess)))
+#+end_src
+
+#+RESULTS:
+: improve
+
+where
+#+begin_src scheme :session
+  (define (average x y)
+    (/ (+ x y) 2))
+#+end_src
+
+#+RESULTS:
+: average
+
+We also have to say what we mean by “good enough.” e following
+will do for illustration, but it is not really a very good test.
+#+begin_src scheme :session
+  (define (good-enough? guess x)
+    (< (abs (- (square guess) x)) 0.01))
+#+end_src
+
+#+RESULTS:
+: good-enough?
+
+Finally, we need a way to get started. For instance, we can always guess
+that the square root of any number is 1:
+#+begin_src scheme :session
+  (define (sqrt x)
+    (sqrt-iter 1.0 x))
+#+end_src
+
+#+RESULTS:
+: sqrt
+
+If we type these definitions to the interpreter, we can use sqrt just as
+we can use any procedure:
+#+begin_src scheme :session
+  (sqrt 9)
+#+end_src
+
+#+RESULTS:
+: 3.00009155413138
+
+#+begin_src scheme :session
+  (sqrt (+ 100 37))
+#+end_src
+
+#+RESULTS:
+: 11.705105833379696
+
+#+begin_src scheme :session
+  (sqrt (+ (sqrt 2) (sqrt 3)))
+#+end_src
+
+#+RESULTS:
+: 1.7746193751398858
+
+#+begin_src scheme :session
+  (square (sqrt 1000))
+#+end_src
+
+#+RESULTS:
+: 1000.000369924366
+
+*** DONE Exercise 1.6
+
+#+begin_src scheme :session
+  (define (new-if predicate then-clause else-clause)
+    (cond (predicate then-clause)
+  	(else else-clause)))
+#+end_src
+
+#+RESULTS:
+: new-if
+
+#+begin_src scheme :session
+  (define (sqrt-iter guess x)
+    (new-if (good-enough? guess x)
+  	  guess
+  	  (sqrt-iter (improve guess x) x)))
+#+end_src
+
+It will try to evaluate the call to =sqrt-iter= every time before applying =cond=.
+
+*** DONE Exercise 1.7
+
+*For small numbers*: The square root of 0,004 is approx. 0,06324. But even for 0.01 (~80% relative error) _the test pass_.
+#+begin_src scheme :session
+  (list (good-enough? 0.01 0.004)
+        (sqrt 0.004))
+#+end_src
+
+#+RESULTS:
+: '(#t .08244590078943181)
+
+
+*For large numbers*: The square root of 2_000_000_000_000 is approx. 1414213,5623731 (~7e-13% relative error), but _the test doesn't pass_.
+#+begin_src scheme :session
+  (list (good-enough? 1414213.5623731 2000000000000000)
+        (sqrt 2000000000000000))
+#+end_src
+
+#+RESULTS:
+: '(#f 44721359.549995795)
+
+We could desing =sqrt-iter= as follows:
+#+begin_src scheme :session
+  (define (sqrt-iter guess diff x)
+    (if (< diff 0.01)
+        guess
+        (let ((new-guess (improve guess x)))
+  	(let ((delta (/ (abs (- guess new-guess)) guess)))
+  	  (sqrt-iter-2 new-guess delta x)))))
+
+  (define (sqrt x) (sqrt-iter 1.0 ; guess
+  			    1.0 ; diff
+  			    x))
+#+end_src
+
+#+RESULTS:
+: sqrt
+
+For example, the evaluation of =(sqrt 0.004)= is much more accurate.
+#+begin_src scheme :session
+  (sqrt 0.004)
+#+end_src
+
+#+RESULTS:
+: 0.06324556471296511
+
+*** DONE Exercise 1.8
+
+#+begin_src scheme :session
+  (define (cbrt x)
+    (cbrt-iter 1.0 1.0 x))
+#+end_src
+
+#+RESULTS:
+: cbrt
+
+The procedure that computes iteratively the cube root will terminate when =guess= /stops changing/.
+
+#+begin_src scheme :session
+  (define (cbrt-iter guess delta x)
+    (if (< delta 0.000001) guess
+  	(let ((new-guess (cbrt-update guess x)))
+  	  (cbrt-iter new-guess
+  		     (relative-error guess new-guess)
+  		     x))))
+#+end_src
+
+#+RESULTS:
+: cbrt-iter
+
+Now we have to define what =cbrt-update= and =relative-error= are. First, the definition of =cbrt-update=
+#+begin_src scheme :session
+  (define (cbrt-update y x)
+    (/ (+ (/ x (square y))
+  	(* 2 y))
+       3.0))
+#+end_src
+
+#+RESULTS:
+: cbrt-update
+
+Finally the definition of =relative-error=
+#+begin_src scheme :session
+  (define (relative-error y x)
+    (/ (abs (- y x))
+       (abs x)))
+#+end_src
+
+#+RESULTS:
+: relative-error
+
+All, set. Let's try it.
+#+begin_src scheme :session
+  (cbrt 27.0)
+#+end_src
+
+#+RESULTS:
+: 3.0000005410641766
+
+Another example:
+#+begin_src scheme :session
+  (cbrt 123126127128129130)
+#+end_src
+
+#+RESULTS:
+: 497488.91283192084
+
+* 1.2: Procedures and the Processes They Generate
+
+** 1.2.1: Linear Recursion and Iteration
+
+*** TODO Exercise 1.9
+
+*** TODO Exercise 1.10
+
+** 1.2.2: Tree Recursion
