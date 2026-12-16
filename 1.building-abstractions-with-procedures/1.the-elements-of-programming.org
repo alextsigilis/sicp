@@ -299,10 +299,10 @@ The procedure that computes iteratively the cube root will terminate when =guess
 #+begin_src scheme :session
   (define (cbrt-iter guess delta x)
     (if (< delta 0.000001) guess
-  	(let ((new-guess (cbrt-update guess x)))
-  	  (cbrt-iter new-guess
-  		     (relative-error guess new-guess)
-  		     x))))
+        (let ((new-guess (cbrt-update guess x)))
+  	(cbrt-iter new-guess
+  		   (relative-error guess new-guess)
+  		   x))))
 #+end_src
 
 #+RESULTS:
@@ -347,10 +347,162 @@ Another example:
 
 * 1.2: Procedures and the Processes They Generate
 
+- The ability to visualize the consequences of the actions under consideration is crucial to becoming an expert programmer, just as it is in any synthetic, creative activity.
+  
 ** 1.2.1: Linear Recursion and Iteration
 
-*** TODO Exercise 1.9
+*** DONE Exercise 1.9
+
+For the first procedure the substitution model yields:
+#+begin_src
+  (+ 4 5)
+  (inc (+ 3 5))
+  (inc (inc (+ 2 5)))
+  (inc (inc (inc (+ 1 5))))
+  (inc (inc (inc (inc (+ 0 5)))))
+  (inc (inc (inc (inc 5))))
+  (inc (inc (inc 6)))
+  (inc (inc 7))
+  (inc 8)
+  9
+#+end_src
+
+and for the second:
+#+begin_src
+  (+ 4 5)
+  (+ 3 6)
+  (+ 2 7)
+  (+ 1 8)
+  (+ 0 9)
+  9
+#+end_src
 
 *** TODO Exercise 1.10
 
+The following procedure computes Ackermann’s function:
+#+begin_src scheme :session
+  (define (A x y)
+    (cond ((= y 0) 0)
+  	((= x 0) (* 2 y))
+  	((= y 1) 2)
+  	(else (A (- x 1) (A x (- y 1))))))
+#+end_src
+
+#+RESULTS:
+
+We have:
+#+begin_src scheme
+  (A 1 10)
+  ;; => 1024
+
+  (A 2 4)
+  ;; => 65536
+
+  (A 3 3)
+  ;; => 65536
+#+end_src
+
+The functions =f,g,h,k= can be reduced to:
+- \(f(n) = 2n\).
+- =(A 1 n)= evaluates to =(A 0 (A 1 (- n 1)))= which reduces to =(* 2 (A 1 (- n 1)))=, or math syntax \(g(n) = 2 g(n-1)\).
+-
+  
 ** 1.2.2: Tree Recursion
+
+*** Example: Counting change
+
+- The =first-denomination= procedure takes as input the number of kinds of coins available and returns the denomination of the first kind. Here we are thinking of the coins as arranged in order from largest to smallest
+  #+begin_src scheme :session
+    (define (first-denomination kinds-of-coins)
+      (cond ((= kinds-of-coins 1) 1)
+    	((= kinds-of-coins 2) 5)
+    	((= kinds-of-coins 3) 10)
+    	((= kinds-of-coins 4) 25)
+    	((= kinds-of-coins 5) 50)))
+  #+end_src
+
+- Now we define the procedure =cc= which counts the number of ways we can make changes:
+  #+begin_src scheme :session
+    (define (cc amount kinds-of-coins)
+      (cond ((= amount 0) 1)
+    	((or (< amount 0) (= kinds-of-coins 0)) 0)
+    	(else (+ (cc amount
+    		     (- kinds-of-coins 1))
+    		 (cc (- amount
+    			(first-denomination kinds-of-coins))
+    		     kinds-of-coins)))))
+  #+end_src
+
+  #+RESULTS:
+  : cc
+
+- *We are done*. Now we can compute the number of ways we can change, say, 100 cents, using 5 kinds of coins:
+  #+begin_src scheme :session
+    (cc 100 5)
+  #+end_src
+
+  #+RESULTS:
+  : 292
+
+*** DONE Exercise 1.11
+
+1. For the recursive process we have the following procedure
+   #+begin_src scheme :session
+     (define (f-rec n)
+       (if (< n 3) n
+           (+ (f-rec (- n 1))
+     	 (* 2 (f-rec (- n 2)))
+     	 (* 3 (f-rec (- n 3))))))
+   #+end_src
+
+   #+RESULTS:
+   : f-rec
+   
+2. For the iterative process we need the current state, namelly \(f(n-1), f(n-2), f(n-3)\)
+   #+begin_src scheme :session
+     (define (f-iter n)
+       (define (iter a b c m)
+         (if (= m n) c
+     	(iter b
+     	      c
+     	      (+ c
+     		 (* 2 b)
+     		 (* 3 a))
+     	      (+ m 1))))
+       (if (< n 3) n
+           (iter 0 1 2 2)))
+   #+end_src
+
+   #+RESULTS:
+   : f-iter
+  
+*** TODO Exercise 1.12
+
+We want to compute pascals triangle:
+
+| 0 | 1 | 2 | 3 | 4 | 5 |
+|---+---+---+---+---+---|
+| 0 | 1 | 0 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 0 | 0 | 0 |
+| 0 | 1 | 2 | 1 | 0 | 0 |
+| 0 | 1 |   |   |   |   |
+|   |   |   |   |   |   |
+
+The value of the triangle at position =r,c= is the sum of the values at positions =r-1,c= (directly above) and =r-1,c-1= (above and left).
+
+So we have the following procedure:
+
+#+begin_src scheme :session
+  (define (pascals-triangle row column)
+    (cond ((or (> column row) (<= column  0)) 0)
+  	((= row 1) 1)
+  	(else (+ (pascals-triangle (- row 1)
+  				   column)
+  		 (pascals-triangle (- row 1)
+  				   (- column 1))))))
+ #+end_src
+
+#+RESULTS:
+: pascals-triangle
+
+*** TODO Exercise 1.13
