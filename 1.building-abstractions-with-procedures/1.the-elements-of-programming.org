@@ -476,17 +476,18 @@ The functions =f,g,h,k= can be reduced to:
    #+RESULTS:
    : f-iter
   
-*** TODO Exercise 1.12
+*** DONE Exercise 1.12
 
 We want to compute pascals triangle:
 
-| 0 | 1 | 2 | 3 | 4 | 5 |
 |---+---+---+---+---+---|
 | 0 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 1 | 1 | 0 | 0 | 0 |
 | 0 | 1 | 2 | 1 | 0 | 0 |
-| 0 | 1 |   |   |   |   |
-|   |   |   |   |   |   |
+| 0 | 1 | 3 | 3 | 1 | 0 |
+| 0 | 1 | 4 | 6 | 4 | 0 |
+|---+---+---+---+---+---|
+
 
 The value of the triangle at position =r,c= is the sum of the values at positions =r-1,c= (directly above) and =r-1,c-1= (above and left).
 
@@ -506,3 +507,76 @@ So we have the following procedure:
 : pascals-triangle
 
 *** TODO Exercise 1.13
+
+*Proof by induction:*
+1. For n = 1 it holds.
+2. Let's assume it hold for some value n=k.
+3. Then, for n=k+1 we have:
+
+** 1.2.3: Orders of Growth
+
+*** TODO Exercise 1.14
+
+*** DONE Exercise 1.15
+
+#+begin_src scheme :session
+  (define (cube x) (* x x x))
+  (define (p x) (- (* 3 x) (* 4 (cube x))))
+  (define (sine angle)
+    (if (not (> (abs angle) 0.1))
+        angle
+        (p (sine (/ angle 3.0)))))
+#+end_src
+
+1. The procedure p is applied until the value of =angle= drops bellow 0.1. In every new application, the argument of procedure =p= is reduced by 3. It takes 5 division by 3 to get a value less that 0.1. We can write a similar procedure in python
+   #+begin_src python :session
+     def p(x):
+           return 3*x - 4 * (x ** 3)   
+     def sine(angle):
+           if abs(angle) < 0.1:
+                 return angle, 0
+           s, apps  = sine(angle / 3)
+           return p(s), apps + 1
+     sine(12.15)
+     #+end_src
+
+   #+RESULTS:
+   | -0.40438666108762344 | 7 |
+
+2. The space required for the execution of the procedure is proportional to the number of times procedure =sine= is applied, let that number be \(n\). Also, let \(\alpha\) be the value of the initial argument. The process terminates when \(\frac{\alpha}{3^n} < 0.1\), or when \(n > log_3(10 \alpha)\). Therefore both space and time grow with logarithic order \(\Theta(\log(n))\).
+   
+** 1.2.4: Exponentiation
+
+*** DONE Exercise 1.16
+
+Let's try it in python first:
+#+begin_src python :session
+  def fast_expt(b, n):
+      if n == 0: return 1
+      a = 1
+      while n > 1:
+          if (n % 2 == 1): a *= b
+          b *= b
+          n //= 2
+      return a * b
+
+  fast_expt(2, 0)
+#+end_src
+
+#+RESULTS:
+: 2
+
+Now let's try to define the same in scheme:
+#+begin_src scheme :session
+  (define (fast-expt b n)
+    (define (iter n b a)
+      (cond ((= n 0) 1)
+  	  ((= n 1) (* a b))
+  	  (else (iter (quotient n 2)
+  		      (* b b)
+  		      (if (odd? n) (* a b) a)))))
+    (iter n b 1))
+#+end_src
+
+#+RESULTS:
+: fast-expt
