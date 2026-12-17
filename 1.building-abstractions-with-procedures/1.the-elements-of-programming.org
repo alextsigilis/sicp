@@ -128,13 +128,13 @@ For example:
   (define (test x y)
     (if (= x 0) 0 y))
   
-  (test 0 (p))
+  ; (test 0 (p))
 #+end_src
-
-In *normal order evaluation*, the prediate =(= x 0)= will evaluate before =(p)=, therefore it will return just =0=.
 
 #+RESULTS:
 : test
+
+In *normal order evaluation*, the prediate =(= x 0)= will evaluate before =(p)=, therefore it will return just =0=.
 
 ** 1.1.7: Example: Square Roots by Newton’s Method
 
@@ -236,6 +236,9 @@ we can use any procedure:
   	  (sqrt-iter (improve guess x) x)))
 #+end_src
 
+#+RESULTS:
+: sqrt-iter
+
 It will try to evaluate the call to =sqrt-iter= every time before applying =cond=.
 
 *** DONE Exercise 1.7
@@ -247,7 +250,6 @@ It will try to evaluate the call to =sqrt-iter= every time before applying =cond
 #+end_src
 
 #+RESULTS:
-: '(#t .08244590078943181)
 
 
 *For large numbers*: The square root of 2_000_000_000_000 is approx. 1414213,5623731 (~7e-13% relative error), but _the test doesn't pass_.
@@ -257,7 +259,6 @@ It will try to evaluate the call to =sqrt-iter= every time before applying =cond
 #+end_src
 
 #+RESULTS:
-: '(#f 44721359.549995795)
 
 We could desing =sqrt-iter= as follows:
 #+begin_src scheme :session
@@ -282,7 +283,6 @@ For example, the evaluation of =(sqrt 0.004)= is much more accurate.
 #+end_src
 
 #+RESULTS:
-: 0.06324556471296511
 
 *** DONE Exercise 1.8
 
@@ -335,7 +335,7 @@ All, set. Let's try it.
 #+end_src
 
 #+RESULTS:
-: 3.0000005410641766
+: 3.0000000000000977
 
 Another example:
 #+begin_src scheme :session
@@ -478,7 +478,7 @@ The functions =f,g,h,k= can be reduced to:
   
 *** DONE Exercise 1.12
 
-We want to compute pascals triangle:
+We want to compute Pascal's triangle:
 
 |---+---+---+---+---+---|
 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -560,11 +560,11 @@ Let's try it in python first:
           n //= 2
       return a * b
 
-  fast_expt(2, 0)
+  fast_expt(2, 3)
 #+end_src
 
 #+RESULTS:
-: 2
+: 8
 
 Now let's try to define the same in scheme:
 #+begin_src scheme :session
@@ -580,3 +580,406 @@ Now let's try to define the same in scheme:
 
 #+RESULTS:
 : fast-expt
+
+*** TODO Exercise 1.17
+
+*** DONE Exercise 1.18
+
+First, let's define the =half= and =double= procedures:
+#+begin_src scheme :session
+  (define (half x) (quotient x 2))
+  (define (double x) (* x 2))
+#+end_src
+
+#+RESULTS:
+: double
+
+Next, we define the iterative loop. In python we have:
+#+begin_src python :session
+  def prod(x, y):
+      if y == 0: return x
+      a = 0
+      while y > 1:
+          if (y % 2 == 1): a += x
+          x *= 2
+          y //= 2
+      return a + x
+
+  prod(3, 11)
+#+end_src
+
+#+RESULTS:
+: 33
+
+similarly, in scheme we have:
+#+begin_src scheme :session
+  (define (*-nat x y)
+    (define (iter x y a)
+      (if (> y 1) (iter (double x)
+  		      (half y)
+  		      (if (odd? y) (+ a x) a))
+  	(+ a x)))
+    (iter x y 0))
+#+end_src
+
+#+RESULTS:
+: *-nat
+
+*** TODO Exercise 1.19
+
+** 1.2.5: Greatest Common Divisors
+
+#+begin_src scheme :session
+  (define (gcd a b)
+    (if (= b 0)
+        a
+        (gcd b (remainder a b))))
+#+end_src
+
+#+RESULTS:
+: gcd
+
+*** TODO Exercise 1.20
+
+- In *normal-order evaluation* the interpreter performs 4 =remainder= operations in the last step. It also performs =remainder= operations every time the =if= clause is evaluates:
+  1. 0 ops
+  2. 1 op
+  3. 2 ops
+  4. 4 ops
+  5. 7 ops
+  We have \(0 + 1 + 2 + 4 + 7 + 4 = 18\) totalremainder operations.
+  
+#+begin_src
+  (gcd 206 40)
+
+  (if (= 40 0) 206 (gcd 40 (remainder 206 40)))
+
+  (gcd 40 (remainder 206 40))
+
+  (if (= 6 0) (gcd (remainder 206 40)
+  		 (remainder 40 (remainder 206 40))))
+
+  (gcd (remainder 206 40) ; a 
+       (remainder 40 (remainder 206 40))) ; b
+
+  (if (= 4 0) (remainder 206 40)
+      (gcd (remainder 40 (remainder 206 40)) ; a 
+  	 (remainder (remainder 206 40) (remainder 40 (remainder 206 40))))) ; b
+
+  (gcd (remainder 40 (remainder 206 40)) ; a
+       (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))) ; b
+
+  (if (= 2 0) (remainder 40 (remainder 206 40))
+      (gcd (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+  	 (remainder (remainder 40 (remainder 206 40))
+  		    (remainder (remainder 206 40) (remainder 40 (remainder 206 40))))))
+
+
+  (gcd (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+       (remainder (remainder 40 (remainder 206 40)) (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))))
+
+  (if (= 0 0) (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+      (gcd (remainder (remainder 40 (remainder 206 40)) (remainder (remainder 206 40) (remainder 40 (remainder 206 40))))
+  	 (remainder (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+  		    (remainder (remainder 40 (remainder 206 40)) (remainder (remainder 206 40) (remainder 40 (remainder 206 40))))))) ; b
+
+  (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+
+  2
+#+end_src
+
+- In *applicative-order*, we have 4 applications of =remainder=.
+  #+begin_src
+    (gcd 206 40)
+
+    (if (= 40 0) 206 (gcd 40 (remainder 206 40)))
+
+    (gcd 40 6)
+
+    (if (= 6 0) 40 (gcd 6 (remainder 40 6)))
+
+    (gcd 6 4)
+
+    (if (= 4 0) 6 (gcd 4 (remainder 6 4)))
+
+    (gcd 4 2)
+
+    (if (= 2 0) 4 (gcd 2 (remainder 4 2)))
+
+    (gcd 2 0)
+
+    2
+  #+end_src
+
+** 1.2.6: Example: /Testing for Primality/
+  
+*** Searching for divisors
+
+- The following procedure finds the smallest integral divisor (greate than 1) of a given number n, by testing n for divisiblity by successive integers starting at 2:
+  #+begin_src scheme :session
+    (define (smallest-divisor n)
+
+      (define (devides? a b)
+        (= (remainder a b) 0))
+
+      (define (find-divisor n candidate)
+        (cond ((> (square candidate) n) n)
+    	  ((devides? n candidate) candidate)
+    	  (else (find-divisor n (+ candidate 1)))))
+      
+      (find-divisor n 2))
+  #+end_src
+
+  #+RESULTS:
+  : smallest-divisor
+ 
+- We can test whether a number is prime as follows: n is prime if and only if n is its own smallest divisor:
+  #+begin_src scheme :session
+    (define (prime? n)
+      (= (smallest-divisor n) n))
+  #+end_src
+
+  #+RESULTS:
+  : prime?
+
+*** The Fermat test
+
+- *Fermat's Little Theorem*: If \(n\) is a prime number and \(a < n\), then both \(a\) and \(a^n\) have the same remainder modulo \(n\).
+  
+- To implement the Fermat test, we need a procedure that computes the exponential of a number modulo another number:
+  #+begin_src scheme :session
+    (define (expmod base exp m)
+      (cond ((= exp 0) 1)
+    	((even? exp) (remainder (square (expmod base (/ exp 2) m))
+    				m))
+    	(else        (remainder (* base (expmod base (- exp 1) m))
+    				m))))
+
+  #+end_src
+
+  #+RESULTS:
+  : expmod
+
+- The Fermat test is performed by choosing at random a number a between 1 and n−1 inclusive and checking whether the remainder modulo n of the nth power of a is equal to a. The random number a is chosen using the procedure =random=, which we assume is included as a primitive in Scheme. =random= returns a nonnegative integer less than its integer input. Hence, to obtain a random number between 1 and n−1, we call =random= with an input of n−1 and add 1 to the result:
+  #+begin_src scheme :session
+    (define (fermat-test n)
+      (define (try-it a)
+        (= (expmod a n n) a))
+      (try-it (+ 1 (random (- n 1)))))
+  #+end_src
+
+  #+RESULTS:
+  : fermat-test
+
+- The following procedure runs the test a given number of times, as specified by a parameter. Its value is true if the test succeeds every time, and false otherwise
+  #+begin_src scheme :session
+    (define (fast-prime? n times)
+      (cond ((= times 0) true)
+    	((fermat-test n) (fast-prime? n (- times 1)))
+    	(else false)))
+  #+end_src
+
+  #+RESULTS:
+  : fast-prime?
+  
+*** DONE Exercise 1.21
+
+#+begin_src scheme :session :results output
+  (display "smallest divisor of 199   is ")
+  (display (smallest-divisor 199))
+  (newline)
+
+  (display "smallest divisor of 1999  is ")
+  (display (smallest-divisor 1999))
+  (newline)
+
+  (display "smallest divisor of 19999 is ")
+  (display (smallest-divisor 19999))
+  (newline)
+ #+end_src
+
+#+RESULTS:
+: smallest divisor of 199   is 199
+: smallest divisor of 1999  is 1999
+: smallest divisor of 19999 is 7
+
+*** DONE Exercise 1.22
+
+The following code is provide by the statment:
+#+begin_src scheme :session :results silent
+  (define (timed-prime-test n)
+    (newline)
+    (display n)
+    (start-prime-test n (runtime)))
+
+  (define (start-prime-test n start-time)
+    (if (prime? n)
+        (report-prime (- (runtime) start-time))))
+  
+  (define (report-prime elapsed-time)
+    (display " *** ")
+    (display elapsed-time))
+#+end_src
+
+Now we can define our own procedure, called =search-for-primes=. It takes as arguments
+1. The begining of the search range =low=.
+2. The end of the search range =high=
+#+begin_src scheme :session :results silent
+  (define (search-for-primes low high)
+    (let ((low (if (even? low) (+ low 1) low)))
+      (timed-prime-test low)
+      (if (< low high)
+  	(search-for-primes (+ low 1) high))))
+#+end_src
+
+1. The three smallest primes larger than 1000 are: 1009, 1013, 1019
+2. The three smallest primes larger than 10000 are: 10007, 10009, 10037
+3. The three smallest primes larger than 100000 are: 100003, 100019, 100043  
+4. The three smallest primes larger than 1000000 are: 1000003, 1000033, 1000037
+
+#+begin_src scheme :session :results output :exports both
+  (timed-prime-test 10000000019)
+  (timed-prime-test 10000000033)
+  (timed-prime-test 10000000061)
+  (newline)
+
+  (timed-prime-test 100000000003)
+  (timed-prime-test 100000000019)
+  (timed-prime-test 100000000057)
+  (newline)
+
+  (timed-prime-test 1000000000039)
+  (timed-prime-test 1000000000061)
+  (timed-prime-test 1000000000063)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+
+10000000019 *** .07000000000000028
+10000000033 *** .07000000000000028
+10000000061 *** .07000000000000028
+
+100000000003 *** .22000000000000597
+100000000019 *** .21999999999999886
+100000000057 *** .21000000000000085
+
+1000000000039 *** .6999999999999957
+1000000000061 *** .6899999999999977
+1000000000063 *** .6900000000000048
+#+end_example
+
+Indeed, the running time grows with the square root of =n=.
+
+*** DONE Exercise 1.23
+
+Let's update the implementation of =find-divisor=:
+#+begin_src scheme :session :results silent
+  (define (find-divisor n candidate)
+    (define (next x)
+      (cond ((= x 2) 3)
+  	  (else (+ x 2))))
+    (cond ((> (square candidate) n) n)
+  	((devides? n candidate) candidate)
+  	(else (find-divisor n (next candidate)))))
+#+end_src
+
+For the same set of inputs as in exercise 1.22 we have
+#+begin_src scheme :session :results output :exports both
+  (timed-prime-test 10000000019)
+  (timed-prime-test 10000000033)
+  (timed-prime-test 10000000061)
+  (newline)
+
+  (timed-prime-test 100000000003)
+  (timed-prime-test 100000000019)
+  (timed-prime-test 100000000057)
+  (newline)
+
+  (timed-prime-test 1000000000039)
+  (timed-prime-test 1000000000061)
+  (timed-prime-test 1000000000063)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+
+10000000019 *** .07000000000000028
+10000000033 *** .07000000000000028
+10000000061 *** .07000000000000028
+
+100000000003 *** .21999999999999886
+100000000019 *** .21000000000000085
+100000000057 *** .21999999999999886
+
+1000000000039 *** .6799999999999997
+1000000000061 *** .6799999999999997
+1000000000063 *** .6799999999999997
+#+end_example
+
+*** DONE Exercise 1.24
+
+#+begin_src scheme :session :results silent
+  (define (timed-prime-test n)
+    (newline)
+    (display n)
+    (start-prime-test n (runtime)))
+
+  (define (start-prime-test n start-time)
+    (if (fast-prime? n 10)
+        (report-prime (- (runtime) start-time))))
+  
+  (define (report-prime elapsed-time)
+    (display " *** ")
+    (display elapsed-time))
+#+end_src
+
+we have:
+
+#+begin_src scheme :session :results output :exports both
+  (timed-prime-test 10000000019)
+  (timed-prime-test 10000000033)
+  (timed-prime-test 10000000061)
+  (newline)
+
+  (timed-prime-test 100000000003)
+  (timed-prime-test 100000000019)
+  (timed-prime-test 100000000057)
+  (newline)
+
+  (timed-prime-test 1000000000039)
+  (timed-prime-test 1000000000061)
+  (timed-prime-test 1000000000063)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+
+10000000019 *** 0.
+10000000033 *** 0.
+10000000061 *** 0.
+
+100000000003 *** 0.
+100000000019 *** 0.
+100000000057 *** 0.
+
+1000000000039 *** .00999999999999801
+1000000000061 *** 0.
+1000000000063 *** 0.
+#+end_example
+
+The runtime is near instantaneous!.
+
+*** DONE Exercise 1.25
+
+when both \(a\) and \(n\) are very large, evaluating =(fast-expt a n)= will become infisible.
+
+*** DONE Exercise 1.26
+
+The reason is because =(expmod base (/ exp 2) m)= is evaluated twice.
+
+*** TODO Exercise 1.27
+
+*** TODO Exercise 1.28
+
+* 1.3: Formulating Abstractions with Higher-Order Procedures
