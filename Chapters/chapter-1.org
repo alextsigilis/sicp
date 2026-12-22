@@ -1,0 +1,1629 @@
+#+title: Building Abstractions with Procedures
+
+* 1.1: The Elements of Programming
+
+** 1.1.6: Conditional Expressions and Predicates
+
+*** DONE Exercise 1.1
+
+Evaluating each expression in turn:
+#+begin_src scheme :session
+  10
+#+end_src
+
+#+RESULTS:
+: 10
+
+#+begin_src scheme :session
+  (+ 5 3 4)
+#+end_src
+
+#+RESULTS:
+: 12
+
+#+begin_src scheme :session
+  (define a 3)
+#+end_src
+
+#+RESULTS:
+: a
+
+#+begin_src scheme :session
+  (define b (+ a 1))
+#+end_src
+
+#+RESULTS:
+: b
+
+#+begin_src scheme :session
+  (= a b)
+#+end_src
+
+#+RESULTS:
+: #f
+
+#+begin_src scheme :session
+  (if (and (> b a) (< b (* a b)))
+      b
+      a)
+#+end_src
+
+#+RESULTS:
+: 4
+
+#+begin_src scheme :session
+  (+ 5 3 4)
+#+end_src
+
+#+RESULTS:
+: 12
+
+*** DONE Exercise 1.2
+
+In prefix notation, the expression becomes:
+#+begin_src scheme :session
+  (/
+   (+ 5 4 (- 2 (- 3 (+ 6 (/ 4 5)))))
+   (* 3 (- 6 2) (- 2 7)))
+#+end_src
+
+#+RESULTS:
+: -37/150
+
+*** DONE Exercise 1.3
+
+The procedure returns the sum of the squares of the two largest of its three arguments, checking each possible ordering in turn:
+#+begin_src scheme :session
+  (define (solution-1-3 a b c)
+    (cond ((and (>= a b) (>= b c)) (+ (* a a) (* b b)))
+  	((and (>= a c) (>= c b)) (+ (* a a) (* c c)))
+  	((and (>= b a) (>= a c)) (+ (* b b) (* a a)))
+  	((and (>= b c) (>= c a)) (+ (* b b) (* c c)))
+  	((and (>= c a) (>= a b)) (+ (* c c) (* a a)))
+  	((and (>= c b) (>= b a)) (+ (* c c) (* b b)))))
+#+end_src
+
+#+RESULTS:
+: solution-1-3
+
+For example:
+#+begin_src scheme :session
+  (solution-1-3
+   2 3 1)
+#+end_src
+
+#+RESULTS:
+: 13
+
+*** DONE Exercise 1.4
+
+Consider the following procedure:
+#+begin_src scheme :session
+  (define (a-plus-abs-b a b)
+    ((if (> b 0) + -) a b))
+#+end_src
+
+#+RESULTS:
+: a-plus-abs-b
+
+The procedure works because the operator of a combination can itself be a compound expression. Here the =if= evaluates to either =+= or =-=, depending on the sign of =b=, and the resulting operator is then applied to the operands =a= and =b=:
+- If =b= is *positive*, the combination becomes =(+ a b)=.
+- If =b= is *zero or negative*, it becomes =(- a b)=, and subtracting a non-positive number is the same as adding its absolute value.
+
+Either way, the result is \(a + |b|\). For example:
+#+begin_src scheme :session
+  (a-plus-abs-b 10 1)
+#+end_src
+
+#+RESULTS:
+: 11
+
+#+begin_src scheme :session
+  (a-plus-abs-b 10 -1)
+#+end_src
+
+#+RESULTS:
+: 11
+
+*** DONE Exercise 1.5
+
+Consider the following two procedures:
+#+begin_src scheme :session
+  (define (p) (p))
+  (define (test x y)
+    (if (= x 0) 0 y))
+  
+  ; (test 0 (p))
+#+end_src
+
+#+RESULTS:
+: test
+
+Evaluating =(test 0 (p))= reveals which evaluation strategy the interpreter uses:
+- With *applicative-order evaluation*, the operands are evaluated before =test= is applied. Evaluating =(p)= just calls =(p)= again, so the interpreter loops forever.
+- With *normal-order evaluation*, the operands are substituted unevaluated. The predicate =(= x 0)= is evaluated first and is true, so =(p)= is never evaluated and the result is just =0=.
+
+** 1.1.7: Example: Square Roots by Newton’s Method
+
+Newton's method computes square roots by successive approximation: starting from a guess, we keep improving it until it is good enough. In Scheme:
+#+begin_src scheme :session
+  (define (sqrt-iter guess x)
+    (if (good-enough? guess x)
+        guess
+        (sqrt-iter (improve guess x) x)))
+#+end_src
+
+#+RESULTS:
+: sqrt-iter
+
+A guess is improved by averaging it with the quotient of the radicand and the old guess:
+#+begin_src scheme :session
+  (define (improve guess x)
+    (average guess (/ x guess)))
+#+end_src
+
+#+RESULTS:
+: improve
+
+where =average= is defined as:
+#+begin_src scheme :session
+  (define (average x y)
+    (/ (+ x y) 2))
+#+end_src
+
+#+RESULTS:
+: average
+
+We also have to say what we mean by “good enough.” The following will do for illustration, but it is not really a very good test (Exercise 1.7 shows why):
+#+begin_src scheme :session
+  (define (good-enough? guess x)
+    (< (abs (- (square guess) x)) 0.01))
+#+end_src
+
+#+RESULTS:
+: good-enough?
+
+Finally, we need a way to get started. For instance, we can always guess that the square root of any number is 1:
+#+begin_src scheme :session
+  (define (sqrt x)
+    (sqrt-iter 1.0 x))
+#+end_src
+
+#+RESULTS:
+: sqrt
+
+If we type these definitions into the interpreter, we can use =sqrt= just as we can use any procedure:
+#+begin_src scheme :session
+  (sqrt 9)
+#+end_src
+
+#+RESULTS:
+: 3.00009155413138
+
+#+begin_src scheme :session
+  (sqrt (+ 100 37))
+#+end_src
+
+#+RESULTS:
+: 11.705105833379696
+
+#+begin_src scheme :session
+  (sqrt (+ (sqrt 2) (sqrt 3)))
+#+end_src
+
+#+RESULTS:
+: 1.7746193751398858
+
+#+begin_src scheme :session
+  (square (sqrt 1000))
+#+end_src
+
+#+RESULTS:
+: 1000.000369924366
+
+*** DONE Exercise 1.6
+
+Suppose we define =if= as an ordinary procedure in terms of =cond=:
+#+begin_src scheme :session
+  (define (new-if predicate then-clause else-clause)
+    (cond (predicate then-clause)
+  	(else else-clause)))
+#+end_src
+
+#+RESULTS:
+: new-if
+
+and use it to write a new version of =sqrt-iter=:
+#+begin_src scheme :session
+  (define (new-sqrt-iter guess x)
+    (new-if (good-enough? guess x)
+  	  guess
+  	  (new-sqrt-iter (improve guess x) x)))
+#+end_src
+
+#+RESULTS:
+: new-sqrt-iter
+
+Unlike =if=, which is a special form, =new-if= is an ordinary procedure, so the interpreter evaluates all of its operands before applying it, including the recursive call =(new-sqrt-iter (improve guess x) x)=. That call evaluates another =new-if=, whose operands contain yet another call to =new-sqrt-iter=, and so on. The recursion never stops, even after the guess is good enough, so =(new-sqrt-iter 1.0 x)= never returns a value.
+
+*** DONE Exercise 1.7
+
+The =good-enough?= test compares the square of the guess with the radicand using a fixed absolute tolerance of 0.01. This is too loose for small numbers and too strict for large ones.
+
+*Small numbers.* The square root of 0.004 is approximately 0.06324, yet even a guess of 0.01, off by more than 80%, _passes the test_:
+#+begin_src scheme :session
+  (list (good-enough? 0.01 0.004)
+        (sqrt 0.004))
+#+end_src
+
+#+RESULTS:
+: '(#t .08244590078943181)
+
+*Large numbers.* The square root of 2,000,000,000,000 is approximately 1414213.5623731, a relative error of only about 3.5e-13%, yet this guess _fails the test_: with numbers this large, even a tiny relative error in the guess makes its square differ from the radicand by more than 0.01.
+#+begin_src scheme :session
+  (list (good-enough? 1414213.5623731 2000000000000)
+        (sqrt 2000000000000))
+#+end_src
+
+#+RESULTS:
+: '(#f 1414213.5623730952)
+
+A better strategy is to watch how much the guess changes from one iteration to the next, and to stop when the change is a small fraction of the guess itself. We can redesign =sqrt-iter= as follows:
+#+begin_src scheme :session
+  (define (sqrt-iter guess diff x)
+    (if (< diff 0.01)
+        guess
+        (let ((new-guess (improve guess x)))
+  	(let ((delta (/ (abs (- guess new-guess)) guess)))
+  	  (sqrt-iter new-guess delta x)))))
+
+  (define (sqrt x) (sqrt-iter 1.0 ; guess
+  			    1.0 ; diff
+  			    x))
+#+end_src
+
+#+RESULTS:
+: sqrt
+
+With this version, =(sqrt 0.004)= is much more accurate:
+#+begin_src scheme :session
+  (sqrt 0.004)
+#+end_src
+
+#+RESULTS:
+: 0.06324556471296511
+
+*** DONE Exercise 1.8
+
+Newton's method for cube roots has the same structure as the one for square roots; only the improvement step changes. As in Exercise 1.7, we start from a guess of =1.0=:
+#+begin_src scheme :session
+  (define (cbrt x)
+    (cbrt-iter 1.0 1.0 x))
+#+end_src
+
+#+RESULTS:
+: cbrt
+
+The iteration terminates when the guess /stops changing/, that is, when the relative change between two successive guesses drops below 0.000001:
+#+begin_src scheme :session
+  (define (cbrt-iter guess delta x)
+    (if (< delta 0.000001) guess
+        (let ((new-guess (cbrt-update guess x)))
+  	(cbrt-iter new-guess
+  		   (relative-error guess new-guess)
+  		   x))))
+#+end_src
+
+#+RESULTS:
+: cbrt-iter
+
+It remains to define =cbrt-update= and =relative-error=. First, =cbrt-update= improves a guess \(y\) using Newton's formula \(\frac{x/y^2 + 2y}{3}\):
+#+begin_src scheme :session
+  (define (cbrt-update y x)
+    (/ (+ (/ x (square y))
+  	(* 2 y))
+       3.0))
+#+end_src
+
+#+RESULTS:
+: cbrt-update
+
+Finally, =relative-error= measures the change between two guesses relative to the new one:
+#+begin_src scheme :session
+  (define (relative-error y x)
+    (/ (abs (- y x))
+       (abs x)))
+#+end_src
+
+#+RESULTS:
+: relative-error
+
+All set. Let's try it:
+#+begin_src scheme :session
+  (cbrt 27.0)
+#+end_src
+
+#+RESULTS:
+: 3.0000000000000977
+
+It also works for much larger numbers:
+#+begin_src scheme :session
+  (cbrt 123126127128129130)
+#+end_src
+
+#+RESULTS:
+: 497488.91283192084
+
+* 1.2: Procedures and the Processes They Generate
+
+#+begin_quote
+The ability to visualize the consequences of the actions under consideration is crucial to becoming an expert programmer, just as it is in any synthetic, creative activity.
+#+end_quote
+  
+** 1.2.1: Linear Recursion and Iteration
+
+*** DONE Exercise 1.9
+
+Using the substitution model, the first procedure evolves as follows:
+#+begin_src
+  (+ 4 5)
+  (inc (+ 3 5))
+  (inc (inc (+ 2 5)))
+  (inc (inc (inc (+ 1 5))))
+  (inc (inc (inc (inc (+ 0 5)))))
+  (inc (inc (inc (inc 5))))
+  (inc (inc (inc 6)))
+  (inc (inc 7))
+  (inc 8)
+  9
+#+end_src
+
+Since the chain of deferred =inc= operations grows and then shrinks, this is a *recursive* process.
+
+The second procedure evolves as follows:
+#+begin_src
+  (+ 4 5)
+  (+ 3 6)
+  (+ 2 7)
+  (+ 1 8)
+  (+ 0 9)
+  9
+#+end_src
+
+Nothing is deferred here: the state is fully captured by the two arguments, so this is an *iterative* process.
+
+*** TODO Exercise 1.10
+
+The following procedure computes Ackermann’s function:
+#+begin_src scheme :session
+  (define (A x y)
+    (cond ((= y 0) 0)
+  	((= x 0) (* 2 y))
+  	((= y 1) 2)
+  	(else (A (- x 1) (A x (- y 1))))))
+#+end_src
+
+#+RESULTS:
+
+Evaluating it on a few arguments gives:
+#+begin_src scheme
+  (A 1 10)
+  ;; => 1024
+
+  (A 2 4)
+  ;; => 65536
+
+  (A 3 3)
+  ;; => 65536
+#+end_src
+
+The procedures =f=, =g=, =h= and =k= can be expressed mathematically as follows:
+- =(A 0 n)= evaluates to =(* 2 n)=, so \(f(n) = 2n\).
+- =(A 1 n)= evaluates to =(A 0 (A 1 (- n 1)))=, which reduces to =(* 2 (A 1 (- n 1)))=; in mathematical notation, \(g(n) = 2 g(n-1)\).
+-
+  
+** 1.2.2: Tree Recursion
+
+*** Example: Counting change
+
+- The =first-denomination= procedure takes as input the number of kinds of coins available and returns the denomination of the first kind. Here we are thinking of the coins as arranged in order from largest to smallest:
+  #+begin_src scheme :session
+    (define (first-denomination kinds-of-coins)
+      (cond ((= kinds-of-coins 1) 1)
+    	((= kinds-of-coins 2) 5)
+    	((= kinds-of-coins 3) 10)
+    	((= kinds-of-coins 4) 25)
+    	((= kinds-of-coins 5) 50)))
+  #+end_src
+
+- Next, we define =cc=, which counts the number of ways to make change for =amount= using =kinds-of-coins= kinds of coins:
+  #+begin_src scheme :session
+    (define (cc amount kinds-of-coins)
+      (cond ((= amount 0) 1)
+    	((or (< amount 0) (= kinds-of-coins 0)) 0)
+    	(else (+ (cc amount
+    		     (- kinds-of-coins 1))
+    		 (cc (- amount
+    			(first-denomination kinds-of-coins))
+    		     kinds-of-coins)))))
+  #+end_src
+
+  #+RESULTS:
+  : cc
+
+- *That's all we need.* We can now count the ways to make change for, say, 100 cents using all 5 kinds of coins:
+  #+begin_src scheme :session
+    (cc 100 5)
+  #+end_src
+
+  #+RESULTS:
+  : 292
+
+*** DONE Exercise 1.11
+
+1. The recursive process follows directly from the definition of \(f\):
+   #+begin_src scheme :session
+     (define (f-rec n)
+       (if (< n 3) n
+           (+ (f-rec (- n 1))
+     	 (* 2 (f-rec (- n 2)))
+     	 (* 3 (f-rec (- n 3))))))
+   #+end_src
+
+   #+RESULTS:
+   : f-rec
+   
+2. For the iterative process, the state must carry the three most recent values, namely \(f(n-1)\), \(f(n-2)\) and \(f(n-3)\), shifting them forward at each step:
+   #+begin_src scheme :session
+     (define (f-iter n)
+       (define (iter a b c m)
+         (if (= m n) c
+     	(iter b
+     	      c
+     	      (+ c
+     		 (* 2 b)
+     		 (* 3 a))
+     	      (+ m 1))))
+       (if (< n 3) n
+           (iter 0 1 2 2)))
+   #+end_src
+
+   #+RESULTS:
+   : f-iter
+  
+*** DONE Exercise 1.12
+
+We want to compute the elements of Pascal's triangle.
+If we pad every row with zeros, it looks like this:
+
+|---+---+---+---+---+---|
+| 0 | 1 | 0 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 0 | 0 | 0 |
+| 0 | 1 | 2 | 1 | 0 | 0 |
+| 0 | 1 | 3 | 3 | 1 | 0 |
+| 0 | 1 | 4 | 6 | 4 | 0 |
+|---+---+---+---+---+---|
+
+Each entry at position =r,c= is the sum of the entries at =r-1,c= (directly above) and =r-1,c-1= (above and to the left). Entries outside the triangle are 0, and the top row holds a single 1. This translates directly into the following procedure:
+
+#+begin_src scheme :session
+  (define (pascals-triangle row column)
+    (cond ((or (> column row) (<= column  0)) 0)
+  	((= row 1) 1)
+  	(else (+ (pascals-triangle (- row 1)
+  				   column)
+  		 (pascals-triangle (- row 1)
+  				   (- column 1))))))
+ #+end_src
+
+#+RESULTS:
+: pascals-triangle
+
+*** TODO Exercise 1.13
+
+*Proof by induction:*
+1. The statement holds for \(n = 1\).
+2. Assume that it holds for some \(n = k\).
+3. Then, for \(n = k + 1\), we have:
+
+** 1.2.3: Orders of Growth
+
+*** TODO Exercise 1.14
+
+*** DONE Exercise 1.15
+
+The exercise defines the following procedures:
+#+begin_src scheme :session
+  (define (cube x) (* x x x))
+  (define (p x) (- (* 3 x) (* 4 (cube x))))
+  (define (sine angle)
+    (if (not (> (abs angle) 0.1))
+        angle
+        (p (sine (/ angle 3.0)))))
+#+end_src
+
+1. Each call to =sine= divides =angle= by 3, and =p= is applied once per division, until =angle= drops below 0.1. Starting from 12.15, it takes five divisions (12.15 → 4.05 → 1.35 → 0.45 → 0.15 → 0.05), so =p= is applied 5 times. We can check this with an equivalent Python procedure that also counts the applications of =p=:
+   #+begin_src python :session
+     def p(x):
+           return 3*x - 4 * (x ** 3)   
+     def sine(angle):
+           if abs(angle) < 0.1:
+                 return angle, 0
+           s, apps  = sine(angle / 3)
+           return p(s), apps + 1
+     sine(12.15)
+     #+end_src
+
+   #+RESULTS:
+   | -0.3998034574133398 | 5 |
+
+2. The process is recursive: each application of =p= is deferred until the recursive call to =sine= returns. Both the space (the number of deferred operations) and the number of steps are therefore proportional to the number of calls to =sine=; call it \(n\). If \(\alpha\) is the initial angle, the process terminates once \(\frac{\alpha}{3^n} < 0.1\), that is, once \(n > \log_3(10 \alpha)\). Both space and time therefore grow as \(\Theta(\log \alpha)\).
+   
+** 1.2.4: Exponentiation
+
+*** DONE Exercise 1.16
+
+Let's sketch the algorithm in Python first. The trick is to keep the product \(a b^n\) unchanged from one step to the next; when \(n\) reaches 1, the answer is simply \(a b\):
+#+begin_src python :session
+  def fast_expt(b, n):
+      if n == 0: return 1
+      a = 1
+      while n > 1:
+          if (n % 2 == 1): a *= b
+          b *= b
+          n //= 2
+      return a * b
+
+  fast_expt(2, 3)
+#+end_src
+
+#+RESULTS:
+: 8
+
+Now let's translate it into Scheme:
+#+begin_src scheme :session
+  (define (fast-expt b n)
+    (define (iter n b a)
+      (cond ((= n 0) 1)
+  	  ((= n 1) (* a b))
+  	  (else (iter (quotient n 2)
+  		      (* b b)
+  		      (if (odd? n) (* a b) a)))))
+    (iter n b 1))
+#+end_src
+
+#+RESULTS:
+: fast-expt
+
+*** TODO Exercise 1.17
+
+*** DONE Exercise 1.18
+
+First, let's define the =half= and =double= procedures:
+#+begin_src scheme :session
+  (define (half x) (quotient x 2))
+  (define (double x) (* x 2))
+#+end_src
+
+#+RESULTS:
+: double
+
+Next, we write the iterative loop. As in Exercise 1.16, the trick is an invariant, here \(a + xy\), which stays unchanged from step to step. In Python:
+#+begin_src python :session
+  def prod(x, y):
+      if y == 0: return 0
+      a = 0
+      while y > 1:
+          if (y % 2 == 1): a += x
+          x *= 2
+          y //= 2
+      return a + x
+
+  prod(3, 11)
+#+end_src
+
+#+RESULTS:
+: 33
+
+Similarly, in Scheme:
+#+begin_src scheme :session
+  (define (*-nat x y)
+    (define (iter x y a)
+      (if (> y 1) (iter (double x)
+  		      (half y)
+  		      (if (odd? y) (+ a x) a))
+  	(+ a x)))
+    (if (= y 0) 0 (iter x y 0)))
+#+end_src
+
+#+RESULTS:
+: *-nat
+
+*** TODO Exercise 1.19
+
+** 1.2.5: Greatest Common Divisors
+
+Euclid's algorithm computes the greatest common divisor of two integers:
+#+begin_src scheme :session
+  (define (gcd a b)
+    (if (= b 0)
+        a
+        (gcd b (remainder a b))))
+#+end_src
+
+#+RESULTS:
+: gcd
+
+*** DONE Exercise 1.20
+
+- In *normal-order evaluation*, the operands of =gcd= are substituted unevaluated, so the expressions for =a= and =b= keep growing. A =remainder= operation is only performed when the =if= predicate forces the value of =b=, which happens once per call to =gcd=:
+  1. 0 operations,
+  2. 1 operation,
+  3. 2 operations,
+  4. 4 operations,
+  5. 7 operations.
+  When =b= finally evaluates to 0, =a= must be evaluated to produce the result, which takes 4 more operations. In total, \(0 + 1 + 2 + 4 + 7 + 4 = 18\) =remainder= operations are performed. The full expansion is:
+  
+  #+begin_src
+    (gcd 206 40)
+
+    (if (= 40 0) 206 (gcd 40 (remainder 206 40)))
+
+    (gcd 40 (remainder 206 40))
+
+    (if (= 6 0) (gcd (remainder 206 40)
+    		 (remainder 40 (remainder 206 40))))
+
+    (gcd (remainder 206 40) ; a 
+         (remainder 40 (remainder 206 40))) ; b
+
+    (if (= 4 0) (remainder 206 40)
+        (gcd (remainder 40 (remainder 206 40)) ; a 
+    	 (remainder (remainder 206 40) (remainder 40 (remainder 206 40))))) ; b
+
+    (gcd (remainder 40 (remainder 206 40)) ; a
+         (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))) ; b
+
+    (if (= 2 0) (remainder 40 (remainder 206 40))
+        (gcd (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+    	 (remainder (remainder 40 (remainder 206 40))
+    		    (remainder (remainder 206 40) (remainder 40 (remainder 206 40))))))
+
+
+    (gcd (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+         (remainder (remainder 40 (remainder 206 40)) (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))))
+
+    (if (= 0 0) (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+        (gcd (remainder (remainder 40 (remainder 206 40)) (remainder (remainder 206 40) (remainder 40 (remainder 206 40))))
+    	 (remainder (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+    		    (remainder (remainder 40 (remainder 206 40)) (remainder (remainder 206 40) (remainder 40 (remainder 206 40))))))) ; b
+
+    (remainder (remainder 206 40) (remainder 40 (remainder 206 40)))
+
+    2
+  #+end_src
+
+- In *applicative-order evaluation*, the operands are evaluated before each call, so =remainder= is performed only once per recursive call, 4 times in total:
+  #+begin_src
+    (gcd 206 40)
+
+    (if (= 40 0) 206 (gcd 40 (remainder 206 40)))
+
+    (gcd 40 6)
+
+    (if (= 6 0) 40 (gcd 6 (remainder 40 6)))
+
+    (gcd 6 4)
+
+    (if (= 4 0) 6 (gcd 4 (remainder 6 4)))
+
+    (gcd 4 2)
+
+    (if (= 2 0) 4 (gcd 2 (remainder 4 2)))
+
+    (gcd 2 0)
+
+    2
+  #+end_src
+
+** 1.2.6: Example: Testing for Primality
+  
+*** Searching for divisors
+
+- The following procedure finds the smallest integral divisor (greater than 1) of a given number =n= by testing =n= for divisibility by successive integers starting at 2:
+  #+begin_src scheme :session
+    (define (smallest-divisor n)
+
+      (define (devides? a b)
+        (= (remainder a b) 0))
+
+      (define (find-divisor n candidate)
+        (cond ((> (square candidate) n) n)
+    	  ((devides? n candidate) candidate)
+    	  (else (find-divisor n (+ candidate 1)))))
+      
+      (find-divisor n 2))
+  #+end_src
+
+  #+RESULTS:
+  : smallest-divisor
+ 
+- We can test whether a number is prime as follows: =n= is prime if and only if =n= is its own smallest divisor:
+  #+begin_src scheme :session
+    (define (prime? n)
+      (= (smallest-divisor n) n))
+  #+end_src
+
+  #+RESULTS:
+  : prime?
+
+*** The Fermat test
+
+- *Fermat's Little Theorem*: If \(n\) is a prime number and \(a\) is any positive integer less than \(n\), then \(a^n\) and \(a\) have the same remainder modulo \(n\).
+  
+- To implement the Fermat test, we need a procedure that computes the exponential of a number modulo another number:
+  #+begin_src scheme :session
+    (define (expmod base exp m)
+      (cond ((= exp 0) 1)
+    	((even? exp) (remainder (square (expmod base (/ exp 2) m))
+    				m))
+    	(else        (remainder (* base (expmod base (- exp 1) m))
+    				m))))
+
+  #+end_src
+
+  #+RESULTS:
+  : expmod
+
+- The Fermat test is performed by choosing at random a number a between 1 and n−1 inclusive and checking whether the remainder modulo n of the nth power of a is equal to a. The random number a is chosen using the procedure =random=, which we assume is included as a primitive in Scheme. =random= returns a nonnegative integer less than its integer input. Hence, to obtain a random number between 1 and n−1, we call =random= with an input of n−1 and add 1 to the result:
+  #+begin_src scheme :session
+    (define (fermat-test n)
+      (define (try-it a)
+        (= (expmod a n n) a))
+      (try-it (+ 1 (random (- n 1)))))
+  #+end_src
+
+  #+RESULTS:
+  : fermat-test
+
+- The following procedure runs the test a given number of times, as specified by a parameter. Its value is true if the test succeeds every time, and false otherwise:
+  #+begin_src scheme :session
+    (define (fast-prime? n times)
+      (cond ((= times 0) true)
+    	((fermat-test n) (fast-prime? n (- times 1)))
+    	(else false)))
+  #+end_src
+
+  #+RESULTS:
+  : fast-prime?
+  
+*** DONE Exercise 1.21
+
+Applying =smallest-divisor= to the three given numbers:
+#+begin_src scheme :session :results output
+  (display "smallest divisor of 199   is ")
+  (display (smallest-divisor 199))
+  (newline)
+
+  (display "smallest divisor of 1999  is ")
+  (display (smallest-divisor 1999))
+  (newline)
+
+  (display "smallest divisor of 19999 is ")
+  (display (smallest-divisor 19999))
+  (newline)
+ #+end_src
+
+#+RESULTS:
+: smallest divisor of 199   is 199
+: smallest divisor of 1999  is 1999
+: smallest divisor of 19999 is 7
+
+*** DONE Exercise 1.22
+
+The exercise provides the following timing procedures:
+#+begin_src scheme :session :results silent
+  (define (timed-prime-test n)
+    (newline)
+    (display n)
+    (start-prime-test n (runtime)))
+
+  (define (start-prime-test n start-time)
+    (if (prime? n)
+        (report-prime (- (runtime) start-time))))
+  
+  (define (report-prime elapsed-time)
+    (display " *** ")
+    (display elapsed-time))
+#+end_src
+
+Now we can define our own procedure, =search-for-primes=, which runs =timed-prime-test= on every odd number in a range. It takes two arguments:
+1. =low=, the beginning of the search range;
+2. =high=, the end of the search range.
+#+begin_src scheme :session :results silent
+  (define (search-for-primes low high)
+    (let ((low (if (even? low) (+ low 1) low)))
+      (timed-prime-test low)
+      (if (< low high)
+  	(search-for-primes (+ low 1) high))))
+#+end_src
+
+Running it on ranges just above each power of ten, we find:
+1. The three smallest primes larger than 1000 are 1009, 1013 and 1019.
+2. The three smallest primes larger than 10000 are 10007, 10009 and 10037.
+3. The three smallest primes larger than 100000 are 100003, 100019 and 100043.
+4. The three smallest primes larger than 1000000 are 1000003, 1000033 and 1000037.
+
+On modern hardware, these primes are tested too quickly for =runtime= to register any time at all, so we time some larger primes instead:
+#+begin_src scheme :session :results output :exports both
+  (timed-prime-test 10000000019)
+  (timed-prime-test 10000000033)
+  (timed-prime-test 10000000061)
+  (newline)
+
+  (timed-prime-test 100000000003)
+  (timed-prime-test 100000000019)
+  (timed-prime-test 100000000057)
+  (newline)
+
+  (timed-prime-test 1000000000039)
+  (timed-prime-test 1000000000061)
+  (timed-prime-test 1000000000063)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+
+10000000019 *** .07000000000000028
+10000000033 *** .07000000000000028
+10000000061 *** .07000000000000028
+
+100000000003 *** .22000000000000597
+100000000019 *** .21999999999999886
+100000000057 *** .21000000000000085
+
+1000000000039 *** .6999999999999957
+1000000000061 *** .6899999999999977
+1000000000063 *** .6900000000000048
+#+end_example
+
+Each tenfold increase in =n= multiplies the running time by roughly 3 (0.07 → 0.22 → 0.69), close to \(\sqrt{10} \approx 3.16\). This agrees with the expected \(\Theta(\sqrt{n})\) growth.
+
+*** DONE Exercise 1.23
+
+Let's redefine =smallest-divisor= so that its internal =find-divisor= skips the even numbers after 2:
+#+begin_src scheme :session :results silent
+  (define (smallest-divisor n)
+
+    (define (devides? a b)
+      (= (remainder a b) 0))
+
+    (define (next x)
+      (cond ((= x 2) 3)
+            (else (+ x 2))))
+
+    (define (find-divisor n candidate)
+      (cond ((> (square candidate) n) n)
+            ((devides? n candidate) candidate)
+            (else (find-divisor n (next candidate)))))
+
+    (find-divisor n 2))
+#+end_src
+
+Running the same tests as in Exercise 1.22 gives:
+#+begin_src scheme :session :results output :exports both
+  (timed-prime-test 10000000019)
+  (timed-prime-test 10000000033)
+  (timed-prime-test 10000000061)
+  (newline)
+
+  (timed-prime-test 100000000003)
+  (timed-prime-test 100000000019)
+  (timed-prime-test 100000000057)
+  (newline)
+
+  (timed-prime-test 1000000000039)
+  (timed-prime-test 1000000000061)
+  (timed-prime-test 1000000000063)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+
+10000000019 *** 5.0000000000000266e-2
+10000000033 *** .04999999999999938
+10000000061 *** .05000000000000071
+
+100000000003 *** .16000000000000014
+100000000019 *** .14999999999999947
+100000000057 *** .16999999999999993
+
+1000000000039 *** .4900000000000002
+1000000000061 *** .47999999999999954
+1000000000063 *** .4800000000000004
+#+end_example
+
+*** DONE Exercise 1.24
+
+We change =start-prime-test= to use =fast-prime?= with 10 trials instead of =prime?=:
+#+begin_src scheme :session :results silent
+  (define (timed-prime-test n)
+    (newline)
+    (display n)
+    (start-prime-test n (runtime)))
+
+  (define (start-prime-test n start-time)
+    (if (fast-prime? n 10)
+        (report-prime (- (runtime) start-time))))
+  
+  (define (report-prime elapsed-time)
+    (display " *** ")
+    (display elapsed-time))
+#+end_src
+
+Running the same tests again gives:
+
+#+begin_src scheme :session :results output :exports both
+  (timed-prime-test 10000000019)
+  (timed-prime-test 10000000033)
+  (timed-prime-test 10000000061)
+  (newline)
+
+  (timed-prime-test 100000000003)
+  (timed-prime-test 100000000019)
+  (timed-prime-test 100000000057)
+  (newline)
+
+  (timed-prime-test 1000000000039)
+  (timed-prime-test 1000000000061)
+  (timed-prime-test 1000000000063)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+
+10000000019 *** 0.
+10000000033 *** 0.
+10000000061 *** 0.
+
+100000000003 *** 0.
+100000000019 *** 0.
+100000000057 *** 0.
+
+1000000000039 *** .00999999999999801
+1000000000061 *** 0.
+1000000000063 *** 0.
+#+end_example
+
+The tests now run almost instantly: most of the measured times are below the resolution of =runtime=. This is expected, since the Fermat test grows as \(\Theta(\log n)\).
+
+*** DONE Exercise 1.25
+
+The suggested version computes \(a^n\) in full before taking the remainder. When \(a\) and \(n\) are large, that intermediate number is enormous, and evaluating =(fast-expt a n)= becomes infeasibly slow. The original =expmod= avoids this by taking the remainder at every step, so its intermediate results never grow much larger than \(m\).
+
+*** DONE Exercise 1.26
+
+With an explicit multiplication instead of =square=, =(expmod base (/ exp 2) m)= is evaluated twice at every even step. Halving the exponent then saves no work: the process becomes a tree recursion with about \(n\) nodes, so the \(\Theta(\log n)\) process turns into a \(\Theta(n)\) one.
+
+*** DONE Exercise 1.27
+
+- *The Fermat test diﬀers in character from most familiar algorithms, in which one computes an answer that is guaranteed to be correct*
+
+- But the fact that n passes the test, while an extremely strong indication, is still not a guarantee that n is prime.
+
+- *Carmichael numbers*: numbers n that are not prime and yet have the property that a^n is congruent to a modulo n for all integers a < n.
+
+The following procedure takes an integer n and tests whether a^n is congruent to a modulo n for every a < n.
+
+#+begin_src scheme :session
+  (define (exercise-1.27 n)
+    (define (iter a)
+      (if (= a n) true
+  	(and (= (remainder a n)
+  		(expmod a n n))
+  	     (iter (+ a 1)))))
+    (iter 3))
+#+end_src
+
+#+RESULTS:
+: exercise-1.27
+
+We have to test =exercise-1.27= against the *Carmichael numbers* 561, 1105, 1729, 2465, 2821, and 6601.
+
+#+begin_src scheme :session :results output
+  (display (exercise-1.27 561))  (display (prime? 561))  (newline)
+  (display (exercise-1.27 1105)) (display (prime? 1105)) (newline)
+  (display (exercise-1.27 1729)) (display (prime? 1729)) (newline)
+  (display (exercise-1.27 2465)) (display (prime? 2465)) (newline)
+  (display (exercise-1.27 2821)) (display (prime? 2821)) (newline)
+  (display (exercise-1.27 6601)) (display (prime? 6601)) (newline)
+#+end_src
+
+#+RESULTS:
+: #t#f
+: #t#f
+: #t#f
+: #t#f
+: #t#f
+: #t#f
+
+*** DONE Exercise 1.28: /Miller-Rabin test/
+
+- The following procedure implements a predicate for checking if x is /a nontrivial square root of 1 modulo n/.
+  #+begin_src scheme :session
+    (define (nontrivial-sqrt-of-1? x n)
+      (let ((m (remainder (square x) n)))
+        (cond
+         ((= m 1)       false)
+         ((= m (- n 1)) false)
+         (else          true))))
+  #+end_src
+
+  #+RESULTS:
+  : nontrivial-sqrt-of-1?
+
+- The following procedure modifies the =expmod= procedure to signal if it discovers a nontrivial square root of 1
+#+begin_src scheme :session
+  (define (modified-expmod base exp m)
+      (cond ((= exp 0) 1)
+    	((even? exp) (let ((x (square (expmod base (/ exp 2) m))))
+  		       (if (nontrivial-sqrt-of-1? x m)
+  			   0
+  			   (remainder x m))))
+  	(else        (remainder (* base (expmod base (- exp 1) m)) m))))
+#+end_src
+
+#+RESULTS:
+: modified-expmod
+
+- Now we are ready to implement the Miller-Rabin test
+  #+begin_src scheme :session
+    (define (miller-rabin-test n)
+      (define (try-it a)
+        (= (modified-expmod a (- n 1) n) 1))
+      (try-it (+ 1 (random (- n 1)))))
+  #+end_src
+
+  #+RESULTS:
+  : miller-rabin-test
+
+- And again the =fast-prime?= predic
+  #+begin_src scheme :session
+    (define (fast-prime? n times)
+      (cond ((= times 0) true)
+    	((miller-rabin-test n) (fast-prime? n (- times 1)))
+    	(else false)))
+  #+end_src
+
+  #+RESULTS:
+  : fast-prime?
+
+#+begin_src scheme :session :results output
+  (display " ") (display (fast-prime? 561 100))  (display " ") (display (prime? 561))  (newline)
+  (display " ") (display (fast-prime? 1105 100)) (display " ") (display (prime? 1105)) (newline)
+  (display " ") (display (fast-prime? 1729 100)) (display " ") (display (prime? 1729)) (newline)
+  (display " ") (display (fast-prime? 2465 100)) (display " ") (display (prime? 2465)) (newline)
+  (display " ") (display (fast-prime? 2821 100)) (display " ") (display (prime? 2821)) (newline)
+  (display " ") (display (fast-prime? 6601 100)) (display " ") (display (prime? 6601)) (newline)
+#+end_src
+
+#+RESULTS:
+:  #f #f
+:  #f #f
+:  #f #f
+:  #f #f
+:  #f #f
+:  #f #f
+
+* 1.3: Formulating Abstractions with Higher-Order Procedures
+
+** 1.3.1: Procedures as arguments
+
+- General summation procedure
+  #+begin_src scheme :session
+    (define (sum term a next b)
+      (if (> a b)
+          0
+          (+ (term a)
+    	 (sum term (next a) next b))))
+  #+end_src
+
+  #+RESULTS:
+  : sum
+
+- Based on =sum= we can define =integral= as follows
+  #+begin_src scheme :session
+    (define (integral f a b dx)
+      (define (add-dx x)
+        (+ x dx))
+      (* (sum f (+ a (/ dx 2.0)) add-dx b)
+         dx))
+  #+end_src
+
+  #+RESULTS:
+  : integral
+   
+*** DONE Exercise 1.29
+
+#+begin_src scheme :session
+  (define (simpsons-rule f a b n)
+    (let ((h (/ (- b a) n)))
+      (let ((term (lambda (k) (* (cond ((= k 0)   1)
+  				     ((= k n)   1)
+  				     ((odd? k)  4)
+  				     ((even? k) 2))
+  			       (f (+ a (* k h))))))
+  	  (next (lambda (k)
+  		   (+ k 1))))
+        (* (/ h 3) (sum term 0 next n)))))
+#+end_src
+
+#+RESULTS:
+: simpsons-rule
+
+*** DONE Exercise 1.30
+
+The procedure *up to and including* =b=.
+#+begin_src scheme :session
+  (define (sum term a next b)
+    (define (iter a result)
+      (if (> a b)
+  	result
+  	(iter (next a) (+ result (term a)))))
+    (iter a 0))
+#+End_Src
+
+#+RESULTS:
+: sum
+
+*** DONE Exercise 1.31
+
+1) *Product Procedure*
+   #+begin_src scheme :session
+     (define (product term a next b)
+       (define (iter a result)
+         (if (> a b)
+     	result
+     	(iter (next a) (* result (term a)))))
+       (iter a 1))
+   #+end_src
+
+   #+RESULTS:
+   : product
+
+   To compute the [[https://en.wikipedia.org/wiki/Wallis_product][Walis product]] we write:
+   
+   #+begin_src scheme :session
+     (define (willis-product n)
+       (let ((top-term    (lambda (k) (* 4.0 (square k))))
+     	(bottom-term (lambda (k) (- (* 4.0 (square k)) 1)))
+     	(next        (lambda (k) (+ k 1))))
+         (let ((term (lambda (k) (/ (top-term k)
+     			       (bottom-term k)))))
+           (* 2 (product term
+     		    1
+     		    next
+     		    n)))))
+   #+end_src
+
+   #+RESULTS:
+   : willis-product
+
+   We can use it to estimate pi:
+   #+begin_src scheme :session :results output
+     (display "Pi by Willis product (n = 100):  ") (display (willis-product 100)) (newline)
+     (display "Pi by Willis product (n = 1000): ") (display (willis-product 1000)) (newline)
+     (display "Pi by Willis product (n = 10000): ") (display (willis-product 10000)) (newline)
+   #+end_src
+
+   #+RESULTS:
+   : Pi by Willis product (n = 100):  3.133787490628163
+   : Pi by Willis product (n = 1000): 3.1408077460304042
+   : Pi by Willis product (n = 10000): 3.1415141186819313
+
+2) *Recursive Product*
+   #+begin_src scheme :session
+   (define (product-rec term a next b)
+      (if (> a b)
+          1
+          (* (term a)
+    	 (product-rec term (next a) next b))))
+   #+end_src
+
+   #+RESULTS:
+   : product-rec
+
+
+*** DONE Exercise 1.32
+
+1) **Accumulate**:
+   #+begin_src scheme :session
+     (define (accumulate combiner null-value term a next b)
+       (define (rec a)
+         (if (= a b)
+     	(term b)
+     	(combiner (term a)
+     		  (rec (next a)))))
+       (combiner null-value
+     	    (rec a)))
+   #+end_src
+
+   #+RESULTS:
+   : accumulate
+
+   Now, to define =sum= and =product= we have:
+   #+begin_src scheme :session :results silent
+     (define (sum term a next b)
+       (accumulate + 0 term a next b))
+
+     (define (product term a next b)
+       (accumulate * 1 term a next b))
+   #+end_src
+
+   Let's try some examples:
+   #+begin_src scheme :session :results output
+     (display (sum (lambda (k) k)
+     	      1
+     	      (lambda (k) (+ k 1))
+     	      10))
+     (newline)
+
+     (display (product (lambda (k) k)
+     		  1
+     		  (lambda (k) (+ k 1))
+     		  4))
+     (newline)
+   #+end_src
+
+   #+RESULTS:
+   : 55
+   : 24
+   
+2) *Iterative Accumulate*:
+   #+begin_src scheme :session
+     (define (accumulate combiner null-value term a next b)
+       (define (iter a result)
+         (if (> a b)
+     	result
+     	(iter (next a)
+     	      (combiner result a))))
+       (iter a null-value))
+   #+end_src
+
+   #+RESULTS:
+   : accumulate
+
+*** DONE Exercise 1.33
+
+For the procedure =product-accumulate= we have:
+
+#+begin_src scheme :session
+  (define (filter-accumulate predicate combiner null-value term a next b)
+    (define (iter a result)
+      (cond ((> a b)       result)
+  	  ((predicate a) (iter (next a) (combiner result (term a))))
+  	  (else          (iter (next a) result))))
+    (iter a null-value))
+#+end_src
+
+#+RESULTS:
+: filter-accumulate
+
+1. Sum of squares of prime numbers
+   #+begin_src scheme :session
+     (define (inc n) (+ n 1))
+
+     (filter-accumulate prime? + 0.0 square 2 inc 12)
+   #+end_src
+
+   #+RESULTS:
+   : 208
+
+2. The product of all the positive integers less than n that are relatively prime to n (where n = 10)
+   #+begin_src scheme :session
+     (let ((n 10))
+       (filter-accumulate (lambda (i) (= (gcd i 10) 1)) ; Predicate
+     		     (lambda (x y) (* x y))        ; Combiner
+     		     1                             ; null-value
+     		     (lambda (x) x)                ; term
+     		     1                             ; a
+     		     (lambda (x) (+ x 1))          ; next
+     		     n))                           ; a     		     
+   #+end_src
+
+   #+RESULTS:
+   : 189
+   
+** 1.3.2: Constructing Procedures Using lambda
+
+*** DONE Exercise 1.34
+
+#+begin_src scheme :results output
+  (define (f g) (g 2))
+  (f f)
+#+end_src
+
+#+RESULTS:
+: 
+: ;The object 2 is not applicable.
+: ;To continue, call RESTART with an option number:
+: ; (RESTART 3) => Specify a procedure to use in its place.
+: ; (RESTART 2) => Return to read-eval-print level 2.
+: ; (RESTART 1) => Return to read-eval-print level 1.
+: 
+: 3 error> 
+
+It tries to apply =2= to =2= like this =(2 2)=, which makes no sense!
+
+** 1.3.3 Procedures as General Methods
+
+*** Finding fixed points of functions
+
+#+begin_src scheme :session
+  (define tolerance 0.0000001)
+
+  (define (fixed-point f first-guess)
+    (define (close-enough? v1 v2)
+      (< (abs (- v1 v2)) tolerance))
+    (define (try guess)
+      (let ((next (f guess)))
+        (if (close-enough? next guess)
+  	  next
+  	  (try next))))
+    (try first-guess))
+#+end_src
+
+#+RESULTS:
+: fixed-point
+
+#+begin_src scheme :session
+  (fixed-point cos 1.0)
+#+end_src
+
+#+RESULTS:
+: 0.7390822985224023
+
+*** DONE Exercise 1.35
+
+- We have the function f(x) = 1 + 1/x. A fixed point is a point x0 such that:
+     x0 = 1 + 1/x0
+  => x0^2 -x0 - 1 = 0
+  One of the sulition of the above equation is φ.
+
+We can compute φ as follows:
+#+begin_src scheme :session
+  (let ((f (lambda (x) (+ 1 (/ 1 x)))))
+    (fixed-point f  1.0))
+#+end_src
+
+#+RESULTS:
+: 1.6180339631667064
+
+*** DONE Exercise 1.36
+
+#+begin_src scheme :session
+  (define (exercise-1.36 f first-guess)
+    (define (close-enough? v1 v2)
+      (< (abs (- v1 v2)) tolerance))
+    (define (try guess)
+      (let ((next (f guess)))
+        (cond ((close-enough? next guess) next)
+  	    (else  (display guess)
+  		   (newline)
+  		   (try next)))))
+    (try first-guess))
+#+end_src
+
+#+RESULTS:
+: exercise-1.36
+
+- Without average damping:
+    #+begin_src scheme :session :results output
+      (exercise-1.36
+       (lambda (x) (/ (log 1000)
+      		(log x)))
+       2.0)
+  #+end_src
+
+  #+RESULTS:
+  #+begin_example
+  2.
+  9.965784284662087
+  3.004472209841214
+  6.279195757507157
+  3.759850702401539
+  5.215843784925895
+  4.182207192401397
+  4.8277650983445906
+  4.387593384662677
+  4.671250085763899
+  4.481403616895052
+  4.6053657460929
+  4.5230849678718865
+  4.577114682047341
+  4.541382480151454
+  4.564903245230833
+  4.549372679303342
+  4.559606491913287
+  4.552853875788271
+  4.557305529748263
+  4.554369064436181
+  4.556305311532999
+  4.555028263573554
+  4.555870396702851
+  4.555315001192079
+  4.5556812635433275
+  4.555439715736846
+  4.555599009998291
+  4.555493957531389
+  4.555563237292884
+  4.555517548417651
+  4.555547679306398
+  4.555527808516254
+  4.555540912917957
+  4.555532270803653
+  4.555537970114198
+  4.555534211524127
+  4.555536690243655
+  4.555535055574168
+  4.5555361336081
+  4.555535422664798
+  4.5555358915186215
+  4.555535582318266
+  4.555535786230128
+  #+end_example
+  
+- With average damping:
+    #+begin_src scheme :session :results output
+      (exercise-1.36
+       (lambda (x) (* 0.5 (+ x (/ (log 1000)
+      			    (log x)))))
+       2.0)
+  #+end_src
+
+    #+RESULTS:
+    #+begin_example
+    2.
+    5.9828921423310435
+    4.922168721308343
+    4.628224318195455
+    4.568346513136242
+    4.5577305909237005
+    4.555909809045131
+    4.555599411610624
+    4.5555465521473675
+    4.555537551999825
+    4.555536019631145
+    #+end_example
+  
+*** DONE Exercise 1.37
+
+1. Recursive infinite fraction
+   #+begin_src scheme :session
+     (define (cont-frac n d k)
+       (define (rec i)
+         (if (= i k) (/ (n k)
+     		   (d k))
+     	(/ (n i)
+     	   (+ (d i) (rec (+ i 1))))))
+       (rec 1))
+   #+end_src
+
+   #+RESULTS:
+   : cont-frac
+
+   #+begin_src scheme :session :results output
+     (define (phi-inv-approx k)
+       (let ((one (lambda (x) 1.0)))
+         (cont-frac one one k)))
+
+     (display "phi-inv   = ") (display (/ 2 (+ 1 (sqrt 5)))) (newline)
+     (display "approx 10 = ") (display (phi-inv-approx 10))  (newline)
+     (display "approx 20 = ") (display (phi-inv-approx 11))  (newline) ;; 11 is enough for 4 decimal places
+   #+end_src
+
+   #+RESULTS:
+   : phi-inv   = .6180339887498948
+   : approx 10 = .6179775280898876
+   : approx 20 = .6180555555555556
+
+2. Iterative definition
+   #+begin_src scheme :session
+     (define (cont-frac n d k)
+       (define (iter i r)
+         (if (= i 0)
+     	r
+     	(iter (- i 1) (/ (n i)
+     			 (+ (d i) r)))))
+       (iter k 0.0))
+   #+end_src
+
+   #+RESULTS:
+   : cont-frac
+
+*** DONE Exercise 1.38
+
+#+begin_src scheme :session
+  (define (exercise-1.38 k)
+    (define (n i) 1.0)
+    (define (d i) (let ((q (quotient i 3))
+  		      (r (remainder i 3)))
+  		  (cond ((= i 1) 1.0)
+  			((= r 2) (* 2 (+ q 1)))
+  			(else    1.0))))
+    (+ 2 (cont-frac n d k)))
+
+  (exercise-1.38 100)
+#+end_src
+
+#+RESULTS:
+: 2.7182818284590455
+
+*** DONE Exercise 1.39
+
+#+begin_src scheme :session
+  (define (tan-cf x k)
+    (let ((n (lambda (i) (if (= i 1) x (- (square x)))))
+  	(d (lambda (i) (+ (* 2 (- i 1)) 1))))
+      (cont-frac n d k)))
+#+end_src
+
+#+RESULTS:
+: tan-cf
+
+** 1.3.4: Procedures as Returned Values
+
+*** Newton's Method
+
+- If g is a differentiable function, then the solution of the equation g(x)=0 is a *fixed-point* of the function
+  f(x) = x - g(x)/Dg(x).
+
+1. Numerical Differentiation
+   #+begin_src scheme :session
+     (define dx 0.00001)
+
+     (define (deriv g)
+       (lambda (x)
+         (/ (- (g (+ x dx)) (g x))
+            dx)))
+   #+end_src
+
+   #+RESULTS:
+   : deriv
+
+2. With the aid of deriv, we can express Newton’s method as a fixed-point process:
+
+   #+begin_src scheme :session
+     (define (newton-transform g)
+       (lambda (x) (- x (/ (g x) ((deriv g) x)))))
+     
+     (define (newtons-method g guess)
+       (fixed-point (newton-transform g) guess))
+   #+end_src
+
+   #+RESULTS:
+   : newtons-method
+
+3. To find the square root of x we can use =newtons-method= to find the a zero of the function g(y) = y^2 - x.
+   #+begin_src scheme :session
+     (define (sqrt x)
+       (newtons-method
+        (lambda (y) (- (square y) x)) 1.0))
+   #+end_src
+
+   #+RESULTS:
+   : sqrt
+
+*** TODO Exercise 1.40
+
+*** TODO Exercise 1.41
+
+*** TODO Exercise 1.42
+
+*** TODO Exercise 1.43
+
+*** TODO Exercise 1.44
+
+*** TODO Exercise 1.45
+
+*** TODO Exercise 1.46
